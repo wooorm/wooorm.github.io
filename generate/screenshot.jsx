@@ -34,7 +34,7 @@ const openSansUrl = new URL(
 const fontFilesUrl = new URL('files/', openSansUrl)
 const fontFiles = await fs.readdir(fontFilesUrl)
 const acceptableFontFiles = fontFiles.filter(function (d) {
-  return /^open-sans-latin(?!-ext)/.test(d) && d.endsWith('.woff')
+  return /^open-sans-latin(?!-ext)/.test(d) && d.endsWith('.woff2')
 })
 const fonts = await Promise.all(
   acceptableFontFiles.map(
