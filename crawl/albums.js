@@ -38,6 +38,13 @@
  * @property {string} url
  *   URL.
  *
+ * @typedef LastfmErrorResponse
+ *   Last.fm error response.
+ * @property {number} error
+ *   Code.
+ * @property {string} message
+ *   Message.
+ *
  * @typedef LastfmTopAlbumResponse
  *   Last.fm top album response.
  * @property {{album: ReadonlyArray<Readonly<LastfmAlbum>>}} topalbums
@@ -70,32 +77,37 @@ url.searchParams.append('period', '1month')
 url.searchParams.append('user', user)
 
 const response = await fetch(url.href)
-const body = /** @type {Readonly<LastfmTopAlbumResponse>} */ (
-  await response.json()
-)
+const body =
+  /** @type {Readonly<LastfmTopAlbumResponse | LastfmErrorResponse>} */ (
+    await response.json()
+  )
 
-const albums = body.topalbums.album.flatMap(function (d) {
-  const image = d.image
-    .map(function (d) {
-      const text = d['#text']
-      return text
-    })
-    .findLast(Boolean)
+if ('error' in body) {
+  console.error(body.message)
+} else {
+  const albums = body.topalbums.album.flatMap(function (d) {
+    const image = d.image
+      .map(function (d) {
+        const text = d['#text']
+        return text
+      })
+      .findLast(Boolean)
 
-  if (image) {
-    /** @type {Readonly<Album>} */
-    const result = {
-      artist: d.artist.name,
-      count: Number(d.playcount),
-      image,
-      name: d.name
+    if (image) {
+      /** @type {Readonly<Album>} */
+      const result = {
+        artist: d.artist.name,
+        count: Number(d.playcount),
+        image,
+        name: d.name
+      }
+
+      return result
     }
 
-    return result
-  }
+    return []
+  })
 
-  return []
-})
-
-await fs.mkdir(new URL('./', outUrl), {recursive: true})
-await fs.writeFile(outUrl, JSON.stringify(albums, undefined, 2) + '\n')
+  await fs.mkdir(new URL('./', outUrl), {recursive: true})
+  await fs.writeFile(outUrl, JSON.stringify(albums, undefined, 2) + '\n')
+}
